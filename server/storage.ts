@@ -53,6 +53,10 @@ export interface IStorage {
   getRecentQuizzes(limit?: number): Promise<Array<QuizInstance & { user: User; responses: QuizResponse[] }>>;
   getSubjectStats(days?: number): Promise<Array<{ subject: string; avgScore: number; attempts: number }>>;
   getSchoolAggregates(days?: number): Promise<SchoolAggregate[]>;
+  
+  // Testing/Development endpoints
+  getAllQuizQuestions(): Promise<QuizQuestion[]>;
+  getAllUsers(): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -250,6 +254,17 @@ export class DatabaseStorage implements IStorage {
       .from(schoolAggregates)
       .where(gte(schoolAggregates.dateFor, dateThreshold.toISOString().split('T')[0]));
     
+    return results;
+  }
+
+  // Testing/Development methods
+  async getAllQuizQuestions(): Promise<QuizQuestion[]> {
+    const results = await db.select().from(quizQuestions);
+    return results;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    const results = await db.select().from(users);
     return results;
   }
 }

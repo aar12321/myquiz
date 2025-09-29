@@ -225,6 +225,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Testing/Development endpoints
+  app.get('/api/quiz-questions', async (_req, res) => {
+    try {
+      const questions = await storage.getAllQuizQuestions();
+      res.json(questions);
+    } catch (error) {
+      console.error('Get quiz questions error:', error);
+      res.status(500).json({ message: 'Failed to get quiz questions' });
+    }
+  });
+
+  app.get('/api/users', async (_req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error('Get users error:', error);
+      res.status(500).json({ message: 'Failed to get users' });
+    }
+  });
+
+  // Simplified admin endpoints for testing
+  app.post('/api/admin/refresh-content', async (_req, res) => {
+    try {
+      // Load content for the sample week (2024-01-08)
+      const weekOf = new Date('2024-01-08');
+      const result = await contentLoader.loadWeeklyContent(weekOf);
+      res.json(result);
+    } catch (error) {
+      console.error('Content refresh error:', error);
+      res.status(500).json({ message: error instanceof Error ? error.message : 'Failed to refresh content' });
+    }
+  });
+
   // Admin/Task endpoints (require secret)
   app.post('/api/tasks/run-daily-email', async (req, res) => {
     try {
