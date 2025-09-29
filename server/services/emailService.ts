@@ -25,9 +25,11 @@ export class EmailService {
     let template = await fs.readFile(templatePath, 'utf-8');
 
     // Replace template variables
+    const baseUrl = process.env.APP_BASE_URL || 'http://localhost:5000';
     template = template
       .replace(/{{USER_ID}}/g, user.id.substring(0, 6))
       .replace(/{{DATE}}/g, date.toLocaleDateString())
+      .replace(/{{BASE_URL}}/g, baseUrl)
       .replace(/{{MATH_LINK}}/g, quizLinks.find(l => l.subject === 'math')?.link || '#')
       .replace(/{{SCIENCE_LINK}}/g, quizLinks.find(l => l.subject === 'science')?.link || '#')
       .replace(/{{ENGLISH_LINK}}/g, quizLinks.find(l => l.subject === 'english')?.link || '#')
@@ -38,13 +40,30 @@ export class EmailService {
       .replace(/{{ENGLISH_TOPIC}}/g, user.topics.english || 'General')
       .replace(/{{HISTORY_TOPIC}}/g, user.topics.history || 'General')
       .replace(/{{TEST_TOPIC}}/g, user.topics.test || 'General')
-      .replace(/{{UNSUBSCRIBE_LINK}}/g, `${process.env.APP_BASE_URL || 'http://localhost:5000'}/unsubscribe?token=${user.unsubscribeToken}`);
+      .replace(/{{UNSUBSCRIBE_LINK}}/g, `${baseUrl}/unsubscribe?token=${user.unsubscribeToken}`);
+
+    // Validate that all placeholders have been replaced
+    this.validateTemplateRendering(template);
 
     return await this.provider.sendEmail(
       user.email,
       'Your Daily Quizzes Are Ready! 📚',
       template
     );
+  }
+
+  private validateTemplateRendering(htmlContent: string): void {
+    // Check for unreplaced {{ }} placeholders
+    const unreadyPlaceholders = htmlContent.match(/\{\{[^}]+\}\}/g);
+    if (unreadyPlaceholders) {
+      throw new Error(`Email template has unreplaced placeholders: ${unreadyPlaceholders.join(', ')}`);
+    }
+
+    // Check for lingering ${} expressions 
+    const unreplacedExpressions = htmlContent.match(/\$\{[^}]+\}/g);
+    if (unreplacedExpressions) {
+      throw new Error(`Email template has unreplaced expressions: ${unreplacedExpressions.join(', ')}`);
+    }
   }
 
   async sendConfirmationEmail(user: any): Promise<string> {

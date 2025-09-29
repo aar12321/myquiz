@@ -80,12 +80,28 @@ export class SchedulerService {
     const activeUsers = await storage.getActiveUsers();
     const totalUsers = activeUsers.length;
 
-    // This is a simplified version - in a real app you'd have more sophisticated email tracking
+    // Get actual email logs for the date
+    let sent = 0;
+    let failed = 0;
+    
+    for (const user of activeUsers) {
+      const log = await storage.getEmailLog(user.id, dateFor);
+      if (log) {
+        if (log.status === 'sent') {
+          sent++;
+        } else if (log.status === 'failed') {
+          failed++;
+        }
+      }
+    }
+
+    const pending = totalUsers - sent - failed;
+
     return {
       totalUsers,
-      sent: 0,
-      failed: 0,
-      pending: totalUsers,
+      sent,
+      failed,
+      pending,
     };
   }
 }
