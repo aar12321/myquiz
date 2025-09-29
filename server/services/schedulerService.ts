@@ -24,6 +24,11 @@ export class SchedulerService {
           continue; // Skip if already sent
         }
 
+        // Rate limiting: Enforce 120ms delay between sends (8.3 req/sec) to stay under Resend's 10 req/sec limit
+        if (sent > 0) {
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+
         // Generate quiz links
         const baseUrl = process.env.APP_BASE_URL || 'http://localhost:5000';
         const quizLinks = [
@@ -49,22 +54,24 @@ export class SchedulerService {
           }
         ];
 
-        // Send email with retry logic
+        // Send email with retry logic (3 total attempts)
         let providerId: string | undefined;
-        let retryCount = 0;
-        const maxRetries = 3;
+        let attempt = 0;
+        const maxAttempts = 3;
 
-        while (retryCount <= maxRetries) {
+        while (attempt < maxAttempts) {
           try {
             providerId = await emailService.sendDailyDigest(user, dateFor, quizLinks);
             break; // Success, exit retry loop
           } catch (retryError) {
-            retryCount++;
-            if (retryCount > maxRetries) {
+            attempt++;
+            if (attempt >= maxAttempts) {
               throw retryError; // Final attempt failed
             }
-            // Wait before retry with exponential backoff
-            await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000));
+            // Wait before retry with exponential backoff + jitter (1s, 2s base)
+            const baseDelay = Math.pow(2, attempt) * 1000;
+            const jitter = Math.random() * 1000; // 0-1s jitter
+            await new Promise(resolve => setTimeout(resolve, baseDelay + jitter));
           }
         }
         

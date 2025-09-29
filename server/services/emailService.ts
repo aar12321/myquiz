@@ -83,6 +83,16 @@ export class EmailService {
         // Use Resend if API key is available (production or dev with key)
         this.provider = new ResendEmailProvider(resendApiKey, fromEmail);
         console.log('[EMAIL] Using Resend provider for email delivery');
+        
+        // Warn about domain verification for production readiness
+        if (!process.env.EMAIL_FROM) {
+          console.warn('[EMAIL] WARNING: EMAIL_FROM not set, using default. Ensure noreply@dailyquizzes.com is verified in Resend dashboard');
+        } else if (!fromEmail.includes('@')) {
+          console.warn('[EMAIL] WARNING: Invalid EMAIL_FROM format. Ensure it is a valid email address verified in Resend dashboard');
+        } else {
+          const domain = fromEmail.split('@')[1];
+          console.log(`[EMAIL] Using sender email: ${fromEmail}. Ensure domain ${domain} is verified in Resend dashboard`);
+        }
       } else {
         // Fall back to mock provider for development
         this.provider = new MockEmailProvider();
