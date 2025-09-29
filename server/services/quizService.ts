@@ -51,12 +51,13 @@ export class QuizService {
     const weekOf = this.getCurrentWeekMonday(dateFor);
     const questions = await this.selectQuestions(subject, topic, weekOf);
 
-    // Create quiz instance
+    // Create quiz instance with selected question IDs
     const instance = await storage.createQuizInstance({
       userId,
       subject,
       topic,
       dateFor: dateFor.toISOString().split('T')[0],
+      questionIds: questions.map(q => q.id),
     });
 
     return { instance, questions };
@@ -114,13 +115,19 @@ export class QuizService {
   }
 
   private async getQuestionsForInstance(instanceId: string): Promise<QuizQuestion[]> {
-    // Get the quiz instance to know which subject/topic was used
+    // Get the quiz instance to get the stored question IDs
     const instance = await storage.getQuizInstance(instanceId);
     if (!instance) {
       return [];
     }
 
-    // Get the same questions that were used when the quiz was started
+    // For new instances with stored question IDs, use them
+    if (instance.questionIds && Array.isArray(instance.questionIds) && instance.questionIds.length > 0) {
+      const questions = await storage.getQuestionsByIds(instance.questionIds as string[]);
+      return questions;
+    }
+
+    // Fallback for old instances without stored question IDs (backward compatibility)
     const weekOf = this.getCurrentWeekMonday(new Date(instance.dateFor));
     const questions = await this.selectQuestions(instance.subject, instance.topic, weekOf);
     

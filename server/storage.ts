@@ -32,6 +32,7 @@ export interface IStorage {
   // Quiz Questions
   createQuizQuestions(questions: InsertQuizQuestion[]): Promise<QuizQuestion[]>;
   getQuestionsForWeek(subject: string, topic: string, weekOf: Date, limit?: number): Promise<QuizQuestion[]>;
+  getQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]>;
   deleteQuestionsForWeek(weekOf: Date): Promise<void>;
 
   // Quiz Instances
@@ -113,8 +114,21 @@ export class DatabaseStorage implements IStorage {
           eq(quizQuestions.weekOf, weekOf.toISOString().split('T')[0])
         )
       )
+      .orderBy(quizQuestions.id) // Deterministic ordering
       .limit(limit);
     return results;
+  }
+
+  async getQuestionsByIds(questionIds: string[]): Promise<QuizQuestion[]> {
+    if (questionIds.length === 0) return [];
+    const results = await db
+      .select()
+      .from(quizQuestions)
+      .where(inArray(quizQuestions.id, questionIds));
+    
+    // Return questions in the same order as the provided IDs
+    const questionMap = new Map(results.map(q => [q.id, q]));
+    return questionIds.map(id => questionMap.get(id)).filter(Boolean) as QuizQuestion[];
   }
 
   async deleteQuestionsForWeek(weekOf: Date): Promise<void> {

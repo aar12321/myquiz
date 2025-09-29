@@ -45,6 +45,7 @@ export const quizInstances = pgTable("quiz_instances", {
   subject: varchar("subject", { length: 50 }).notNull(),
   topic: varchar("topic", { length: 100 }).notNull(),
   dateFor: date("date_for").notNull(),
+  questionIds: jsonb("question_ids").default(sql`'[]'::jsonb`).notNull(), // Array of selected question UUIDs
   startedAt: timestamp("started_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
   durationSeconds: integer("duration_seconds"),
