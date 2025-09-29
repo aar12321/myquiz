@@ -71,15 +71,14 @@ export default function Signup() {
       return;
     }
 
-    // Validate topic selections
-    const missingTopics = Object.entries(formData.topics)
-      .filter(([_, topic]) => !topic)
-      .map(([subject, _]) => SUBJECTS[subject as keyof typeof SUBJECTS]);
+    // Validate topic selections - require at least one topic
+    const selectedTopics = Object.entries(formData.topics)
+      .filter(([_, topic]) => topic);
     
-    if (missingTopics.length > 0) {
+    if (selectedTopics.length === 0) {
       toast({
         title: "Topic Selection Required",
-        description: `Please select topics for: ${missingTopics.join(", ")}`,
+        description: "Please select at least one topic from any subject",
         variant: "destructive",
       });
       return;

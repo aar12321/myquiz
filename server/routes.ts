@@ -11,11 +11,16 @@ import { z } from "zod";
 // Validation schemas
 const signupSchema = insertUserSchema.extend({
   topics: z.object({
-    math: z.string().min(1),
-    science: z.string().min(1),
-    english: z.string().min(1),
-    history: z.string().min(1),
-    test: z.string().min(1),
+    math: z.string().optional(),
+    science: z.string().optional(),
+    english: z.string().optional(),
+    history: z.string().optional(),
+    test: z.string().optional(),
+  }).refine((topics) => {
+    // Require at least one topic to be selected
+    return Object.values(topics).some(topic => topic && topic.length > 0);
+  }, {
+    message: "At least one topic must be selected"
   }),
 });
 

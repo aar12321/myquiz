@@ -27,6 +27,7 @@ function Router() {
         <Route path="/quiz/start" component={QuizStart} />
         <Route path="/quiz/take/:instanceId" component={QuizTake} />
         <Route path="/quiz/result/:instanceId" component={QuizResult} />
+        <Route path="/results/:instanceId" component={QuizResult} />
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/what-is-this" component={WhatIsThis} />
         <Route path="/contact" component={Contact} />

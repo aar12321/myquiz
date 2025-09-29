@@ -114,12 +114,17 @@ export class QuizService {
   }
 
   private async getQuestionsForInstance(instanceId: string): Promise<QuizQuestion[]> {
-    const responses = await storage.getQuizResponses(instanceId);
-    const questionIds = responses.map(r => r.questionId);
+    // Get the quiz instance to know which subject/topic was used
+    const instance = await storage.getQuizInstance(instanceId);
+    if (!instance) {
+      return [];
+    }
+
+    // Get the same questions that were used when the quiz was started
+    const weekOf = this.getCurrentWeekMonday(new Date(instance.dateFor));
+    const questions = await this.selectQuestions(instance.subject, instance.topic, weekOf);
     
-    // This is a simplified approach - in a real app you'd store the questions used
-    // For now, we'll return empty array and handle this case in the UI
-    return [];
+    return questions;
   }
 
   private shuffleArray<T>(array: T[]): T[] {
