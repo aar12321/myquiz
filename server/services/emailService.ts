@@ -1,5 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { Resend } from 'resend';
 
 export interface EmailProvider {
   sendEmail(to: string, subject: string, htmlContent: string): Promise<string>;
@@ -13,11 +14,81 @@ export class MockEmailProvider implements EmailProvider {
   }
 }
 
+export class ResendEmailProvider implements EmailProvider {
+  private resend: Resend;
+  private fromEmail: string;
+
+  constructor(apiKey: string, fromEmail: string = 'noreply@dailyquizzes.com') {
+    this.resend = new Resend(apiKey);
+    this.fromEmail = fromEmail;
+  }
+
+  async sendEmail(to: string, subject: string, htmlContent: string): Promise<string> {
+    try {
+      const { data, error } = await this.resend.emails.send({
+        from: this.fromEmail,
+        to: [to],
+        subject: subject,
+        html: htmlContent,
+      });
+
+      if (error) {
+        throw new Error(`Resend API error: ${error.message}`);
+      }
+
+      if (!data?.id) {
+        throw new Error('Resend API returned no email ID');
+      }
+
+      return data.id;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`Failed to send email via Resend: ${errorMessage}`);
+    }
+  }
+
+  async sendBatch(emails: Array<{to: string, subject: string, html: string}>): Promise<string[]> {
+    // For now, send emails one by one to avoid batch API complexity
+    // In production, this can be optimized with proper rate limiting
+    const results: string[] = [];
+
+    for (const email of emails) {
+      try {
+        const id = await this.sendEmail(email.to, email.subject, email.html);
+        results.push(id);
+        
+        // Add small delay to respect rate limits (Resend allows 10 req/sec)
+        await new Promise(resolve => setTimeout(resolve, 100));
+      } catch (error) {
+        throw error; // Re-throw to handle in calling code
+      }
+    }
+
+    return results;
+  }
+}
+
 export class EmailService {
   private provider: EmailProvider;
 
-  constructor(provider: EmailProvider = new MockEmailProvider()) {
-    this.provider = provider;
+  constructor(provider?: EmailProvider) {
+    if (provider) {
+      this.provider = provider;
+    } else {
+      // Auto-select provider based on environment
+      const resendApiKey = process.env.RESEND_API_KEY;
+      const fromEmail = process.env.EMAIL_FROM || 'noreply@dailyquizzes.com';
+      
+      if (resendApiKey) {
+        // Use Resend if API key is available (production or dev with key)
+        this.provider = new ResendEmailProvider(resendApiKey, fromEmail);
+        console.log('[EMAIL] Using Resend provider for email delivery');
+      } else {
+        // Fall back to mock provider for development
+        this.provider = new MockEmailProvider();
+        console.log('[EMAIL] Using Mock provider for email delivery');
+      }
+    }
   }
 
   async sendDailyDigest(user: any, date: Date, quizLinks: any[]): Promise<string> {

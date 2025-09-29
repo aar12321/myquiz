@@ -38,8 +38,9 @@ Preferred communication style: Simple, everyday language.
 - **Unsubscribe**: Token-based unsubscribe mechanism for email opt-out
 
 ### External Service Integrations
-- **Email Delivery**: Configurable email service (currently mock implementation with support for SendGrid/Resend)
-- **Email Templates**: HTML email templates with dynamic content injection
+- **Email Delivery**: Production-ready Resend integration with automatic fallback to mock provider for development
+- **Email Templates**: HTML email templates with dynamic content injection and template validation
+- **Email Reliability**: Retry logic with exponential backoff, rate limiting, and error handling
 - **Scheduling**: External cron service integration (cron-job.org) with fallback endpoint triggers
 - **Content Management**: File-based content loading system using YAML format for weekly quiz questions
 
@@ -64,9 +65,25 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 - **Database**: Neon PostgreSQL serverless database with connection pooling
-- **Email Services**: SendGrid or Resend for production email delivery (currently using mock provider)
+- **Email Services**: Resend for production email delivery (automatically falls back to mock provider in development)
 - **Scheduling Service**: External cron service (cron-job.org) for daily email triggers
 - **CDN/Assets**: Google Fonts for typography (Inter, DM Sans, Fira Code, Geist Mono, Architects Daughter)
 - **UI Framework**: Radix UI primitives for accessible component foundations
 - **Development Tools**: Vite with React plugin, ESBuild for server bundling, TypeScript compiler
 - **Monitoring**: Replit-specific development plugins for error overlay and debugging
+
+## Environment Variables
+
+### Production Email (Resend Integration)
+- `RESEND_API_KEY`: Required for production email delivery via Resend service
+- `EMAIL_FROM`: Sender email address (defaults to 'noreply@dailyquizzes.com')
+- `APP_BASE_URL`: Base URL for email links (defaults to 'http://localhost:5000')
+
+### Database Connection
+- `DATABASE_URL`: PostgreSQL connection string (automatically configured by Replit)
+
+### Scheduling Security  
+- `CRON_SHARED_SECRET`: Secret key for cron job authentication (defaults to 'dev-secret-123' in development)
+
+### Session Management
+- `SESSION_SECRET`: Secret for session cookie signing (automatically configured by Replit)

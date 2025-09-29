@@ -49,8 +49,24 @@ export class SchedulerService {
           }
         ];
 
-        // Send email
-        const providerId = await emailService.sendDailyDigest(user, dateFor, quizLinks);
+        // Send email with retry logic
+        let providerId: string | undefined;
+        let retryCount = 0;
+        const maxRetries = 3;
+
+        while (retryCount <= maxRetries) {
+          try {
+            providerId = await emailService.sendDailyDigest(user, dateFor, quizLinks);
+            break; // Success, exit retry loop
+          } catch (retryError) {
+            retryCount++;
+            if (retryCount > maxRetries) {
+              throw retryError; // Final attempt failed
+            }
+            // Wait before retry with exponential backoff
+            await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000));
+          }
+        }
         
         // Log success
         await storage.logEmail(user.id, dateFor, 'sent', providerId);
