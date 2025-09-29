@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Daily Quizzes Are Ready!</title>
+    <style>
+        /* Reset styles */
+        body, table, td, p, a, li, blockquote {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        table, td {
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+        img {
+            -ms-interpolation-mode: bicubic;
+            border: 0;
+            height: auto;
+            line-height: 100%;
+            outline: none;
+            text-decoration: none;
+        }
+        
+        /* Main styles */
+        body {
+            height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f1f5f9;
+        }
+        
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+            padding: 32px 40px;
+            text-align: center;
+        }
+        
+        .logo {
+            width: 48px;
+            height: 48px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        
+        .header h1 {
+            color: #ffffff;
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            line-height: 1.2;
+        }
+        
+        .header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 16px;
+            margin: 0;
+            line-height: 1.5;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .quiz-button {
+            display: block;
+            width: 100%;
+            padding: 16px 24px;
+            margin-bottom: 16px;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            text-align: center;
+            color: #ffffff;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .quiz-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .math-quiz {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        }
+        
+        .science-quiz {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        }
+        
+        .english-quiz {
+            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        }
+        
+        .history-quiz {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .test-quiz {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        }
+        
+        .user-info {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 32px 0;
+            text-align: center;
+        }
+        
+        .user-id {
+            font-family: 'Monaco', 'Menlo', monospace;
+            background-color: #ffffff;
+            color: #3b82f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .footer {
+            background-color: #f8fafc;
+            padding: 32px 40px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .footer-links {
+            margin-top: 16px;
+        }
+        
+        .footer-links a {
+            color: #64748b;
+            text-decoration: none;
+            margin: 0 12px;
+            font-size: 14px;
+        }
+        
+        .footer-links a:hover {
+            color: #3b82f6;
+        }
+        
+        .footer p {
+            color: #64748b;
+            font-size: 14px;
+            margin: 8px 0 0 0;
+            line-height: 1.5;
+        }
+        
+        /* Mobile responsive */
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                margin: 0 16px;
+            }
+            
+            .header, .content, .footer {
+                padding: 24px 20px;
+            }
+            
+            .quiz-button {
+                padding: 14px 20px;
+                font-size: 15px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div style="padding: 20px 0;">
+        <div class="email-container">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <span style="color: white; font-size: 24px;">📚</span>
+                </div>
+                <h1>Good Morning!</h1>
+                <p>Your 5 daily quizzes are ready. Each quiz takes about 2-3 minutes.</p>
+            </div>
+            
+            <!-- Content -->
+            <div class="content">
+                <!-- Quiz Buttons -->
+                <a href="{{MATH_LINK}}" class="quiz-button math-quiz">
+                    📊 Start Math Quiz - {{MATH_TOPIC}}
+                </a>
+                
+                <a href="{{SCIENCE_LINK}}" class="quiz-button science-quiz">
+                    🔬 Start Science Quiz - {{SCIENCE_TOPIC}}
+                </a>
+                
+                <a href="{{ENGLISH_LINK}}" class="quiz-button english-quiz">
+                    📝 Start English Quiz - {{ENGLISH_TOPIC}}
+                </a>
+                
+                <a href="{{HISTORY_LINK}}" class="quiz-button history-quiz">
+                    🏛️ Start History Quiz - {{HISTORY_TOPIC}}
+                </a>
+                
+                <a href="{{TEST_LINK}}" class="quiz-button test-quiz">
+                    🎯 Start SAT/ACT Quiz - {{TEST_TOPIC}}
+                </a>
+                
+                <!-- User Info -->
+                <div class="user-info">
+                    <p style="margin: 0; color: #475569; font-size: 14px;">
+                        <strong style="color: #1e293b;">UserID:</strong>
+                        <span class="user-id">{{USER_ID}}</span>
+                    </p>
+                    <p style="margin: 8px 0 0 0; color: #64748b; font-size: 12px;">
+                        Save this for accessing quizzes from different devices
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            <div class="footer">
+                <p style="margin: 0; color: #475569; font-weight: 600;">DailyQuizzes</p>
+                <p>Daily educational quizzes delivered to your inbox</p>
+                
+                <div class="footer-links">
+                    <a href="${process.env.APP_BASE_URL || 'http://localhost:5000'}/what-is-this">Why did I get this?</a>
+                    <a href="${process.env.APP_BASE_URL || 'http://localhost:5000'}/dashboard">View Dashboard</a>
+                    <a href="{{UNSUBSCRIBE_LINK}}">Unsubscribe</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

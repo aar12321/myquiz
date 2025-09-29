@@ -1,0 +1,93 @@
+import { storage } from "../storage";
+import { emailService } from "./emailService";
+
+export class SchedulerService {
+  
+  async runDailyEmail(date: Date = new Date()): Promise<{
+    sent: number;
+    failed: number;
+    errors: string[];
+  }> {
+    const users = await storage.getActiveUsers();
+    let sent = 0;
+    let failed = 0;
+    const errors: string[] = [];
+
+    const dateFor = new Date(date);
+    dateFor.setHours(0, 0, 0, 0);
+
+    for (const user of users) {
+      try {
+        // Check if email already sent today
+        const existingLog = await storage.getEmailLog(user.id, dateFor);
+        if (existingLog && existingLog.status === 'sent') {
+          continue; // Skip if already sent
+        }
+
+        // Generate quiz links
+        const baseUrl = process.env.APP_BASE_URL || 'http://localhost:5000';
+        const quizLinks = [
+          {
+            subject: 'math',
+            link: `${baseUrl}/quiz/start?uid=${user.id}&date=${dateFor.toISOString().split('T')[0]}&subject=math`
+          },
+          {
+            subject: 'science',
+            link: `${baseUrl}/quiz/start?uid=${user.id}&date=${dateFor.toISOString().split('T')[0]}&subject=science`
+          },
+          {
+            subject: 'english',
+            link: `${baseUrl}/quiz/start?uid=${user.id}&date=${dateFor.toISOString().split('T')[0]}&subject=english`
+          },
+          {
+            subject: 'history',
+            link: `${baseUrl}/quiz/start?uid=${user.id}&date=${dateFor.toISOString().split('T')[0]}&subject=history`
+          },
+          {
+            subject: 'test',
+            link: `${baseUrl}/quiz/start?uid=${user.id}&date=${dateFor.toISOString().split('T')[0]}&subject=test`
+          }
+        ];
+
+        // Send email
+        const providerId = await emailService.sendDailyDigest(user, dateFor, quizLinks);
+        
+        // Log success
+        await storage.logEmail(user.id, dateFor, 'sent', providerId);
+        sent++;
+
+      } catch (error) {
+        // Log failure
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        await storage.logEmail(user.id, dateFor, 'failed', undefined, errorMessage);
+        errors.push(`${user.email}: ${errorMessage}`);
+        failed++;
+      }
+    }
+
+    return { sent, failed, errors };
+  }
+
+  async getEmailStats(date: Date = new Date()): Promise<{
+    totalUsers: number;
+    sent: number;
+    failed: number;
+    pending: number;
+  }> {
+    const dateFor = new Date(date);
+    dateFor.setHours(0, 0, 0, 0);
+
+    const activeUsers = await storage.getActiveUsers();
+    const totalUsers = activeUsers.length;
+
+    // This is a simplified version - in a real app you'd have more sophisticated email tracking
+    return {
+      totalUsers,
+      sent: 0,
+      failed: 0,
+      pending: totalUsers,
+    };
+  }
+}
+
+export const schedulerService = new SchedulerService();

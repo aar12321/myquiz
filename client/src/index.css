@@ -1,0 +1,258 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(210, 40%, 96%);
+  --foreground: hsl(222.2, 84%, 4.9%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(222.2, 84%, 4.9%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(222.2, 84%, 4.9%);
+  --primary: hsl(221, 83%, 42%);
+  --primary-foreground: hsl(210, 40%, 98%);
+  --secondary: hsl(214, 100%, 59%);
+  --secondary-foreground: hsl(210, 40%, 98%);
+  --muted: hsl(210, 40%, 94%);
+  --muted-foreground: hsl(215.4, 16.3%, 46.9%);
+  --accent: hsl(158, 64%, 39%);
+  --accent-foreground: hsl(210, 40%, 98%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(210, 40%, 98%);
+  --border: hsl(214.3, 31.8%, 91.4%);
+  --input: hsl(214.3, 31.8%, 91.4%);
+  --ring: hsl(221, 83%, 42%);
+  --chart-1: hsl(221, 83%, 42%);
+  --chart-2: hsl(158, 64%, 39%);
+  --chart-3: hsl(214, 100%, 59%);
+  --chart-4: hsl(147.1429, 78.5047%, 41.9608%);
+  --chart-5: hsl(341.4894, 75.2000%, 50.9804%);
+  --sidebar: hsl(0, 0%, 100%);
+  --sidebar-foreground: hsl(222.2, 84%, 4.9%);
+  --sidebar-primary: hsl(221, 83%, 42%);
+  --sidebar-primary-foreground: hsl(210, 40%, 98%);
+  --sidebar-accent: hsl(210, 40%, 94%);
+  --sidebar-accent-foreground: hsl(221, 83%, 42%);
+  --sidebar-border: hsl(214.3, 31.8%, 91.4%);
+  --sidebar-ring: hsl(221, 83%, 42%);
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: hsl(0, 0%, 0%);
+  --foreground: hsl(200, 6.6667%, 91.1765%);
+  --card: hsl(228, 9.8039%, 10%);
+  --card-foreground: hsl(0, 0%, 85.0980%);
+  --popover: hsl(0, 0%, 0%);
+  --popover-foreground: hsl(200, 6.6667%, 91.1765%);
+  --primary: hsl(221, 83%, 52%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(214, 100%, 69%);
+  --secondary-foreground: hsl(210, 25%, 7.8431%);
+  --muted: hsl(0, 0%, 9.4118%);
+  --muted-foreground: hsl(210, 3.3898%, 46.2745%);
+  --accent: hsl(158, 64%, 49%);
+  --accent-foreground: hsl(210, 40%, 98%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(210, 5.2632%, 14.9020%);
+  --input: hsl(207.6923, 27.6596%, 18.4314%);
+  --ring: hsl(221, 83%, 52%);
+  --chart-1: hsl(221, 83%, 52%);
+  --chart-2: hsl(158, 64%, 49%);
+  --chart-3: hsl(214, 100%, 69%);
+  --chart-4: hsl(147.1429, 78.5047%, 51.9608%);
+  --chart-5: hsl(341.4894, 75.2000%, 60.9804%);
+  --sidebar: hsl(228, 9.8039%, 10%);
+  --sidebar-foreground: hsl(0, 0%, 85.0980%);
+  --sidebar-primary: hsl(221, 83%, 52%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(205.7143, 70%, 7.8431%);
+  --sidebar-accent-foreground: hsl(221, 83%, 52%);
+  --sidebar-border: hsl(205.7143, 15.7895%, 26.0784%);
+  --sidebar-ring: hsl(221, 83%, 52%);
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+/* Subject-specific color classes for badges and cards */
+.subject-math {
+  @apply bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800;
+}
+
+.subject-science {
+  @apply bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800;
+}
+
+.subject-english {
+  @apply bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800;
+}
+
+.subject-history {
+  @apply bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800;
+}
+
+.subject-test {
+  @apply bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800;
+}
+
+/* Math subject colors */
+.border-orange-200 {
+  border-color: hsl(25, 95%, 88%);
+}
+
+.bg-orange-50 {
+  background-color: hsl(25, 100%, 97%);
+}
+
+.bg-orange-500 {
+  background-color: hsl(25, 95%, 53%);
+}
+
+.text-orange-800 {
+  color: hsl(25, 95%, 25%);
+}
+
+/* Science subject colors */
+.border-green-200 {
+  border-color: hsl(142, 76%, 84%);
+}
+
+.bg-green-50 {
+  background-color: hsl(142, 76%, 96%);
+}
+
+.bg-green-500 {
+  background-color: hsl(142, 76%, 45%);
+}
+
+.text-green-800 {
+  color: hsl(142, 84%, 24%);
+}
+
+/* English subject colors */
+.border-purple-200 {
+  border-color: hsl(262, 83%, 87%);
+}
+
+.bg-purple-50 {
+  background-color: hsl(262, 83%, 97%);
+}
+
+.bg-purple-500 {
+  background-color: hsl(262, 83%, 58%);
+}
+
+.text-purple-800 {
+  color: hsl(262, 83%, 26%);
+}
+
+/* History subject colors */
+.border-red-200 {
+  border-color: hsl(0, 96%, 89%);
+}
+
+.bg-red-50 {
+  background-color: hsl(0, 96%, 97%);
+}
+
+.bg-red-500 {
+  background-color: hsl(0, 84%, 60%);
+}
+
+.text-red-800 {
+  color: hsl(0, 96%, 27%);
+}
+
+/* Test/SAT subject colors */
+.border-indigo-200 {
+  border-color: hsl(231, 94%, 88%);
+}
+
+.bg-indigo-50 {
+  background-color: hsl(231, 94%, 97%);
+}
+
+.bg-indigo-500 {
+  background-color: hsl(231, 48%, 48%);
+}
+
+.text-indigo-800 {
+  color: hsl(231, 94%, 26%);
+}
+
+/* Dark mode variants */
+.dark .bg-orange-950 {
+  background-color: hsl(25, 95%, 7%);
+}
+
+.dark .text-orange-200 {
+  color: hsl(25, 95%, 82%);
+}
+
+.dark .border-orange-800 {
+  border-color: hsl(25, 95%, 20%);
+}
+
+.dark .bg-green-950 {
+  background-color: hsl(142, 76%, 7%);
+}
+
+.dark .text-green-300 {
+  color: hsl(142, 76%, 73%);
+}
+
+.dark .border-green-800 {
+  border-color: hsl(142, 76%, 20%);
+}
+
+.dark .bg-purple-950 {
+  background-color: hsl(262, 83%, 7%);
+}
+
+.dark .text-purple-300 {
+  color: hsl(262, 83%, 78%);
+}
+
+.dark .border-purple-800 {
+  border-color: hsl(262, 83%, 20%);
+}
+
+.dark .bg-red-950 {
+  background-color: hsl(0, 96%, 7%);
+}
+
+.dark .text-red-300 {
+  color: hsl(0, 96%, 78%);
+}
+
+.dark .border-red-800 {
+  border-color: hsl(0, 96%, 20%);
+}
+
+.dark .bg-indigo-950 {
+  background-color: hsl(231, 94%, 7%);
+}
+
+.dark .text-indigo-300 {
+  color: hsl(231, 94%, 78%);
+}
+
+.dark .border-indigo-800 {
+  border-color: hsl(231, 94%, 20%);
+}

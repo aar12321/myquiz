@@ -1,0 +1,121 @@
+week_of: 2024-01-08
+quizzes:
+  math:
+    geometry:
+      - q: "What is the sum of interior angles of a triangle?"
+        answers: ["90°", "120°", "180°", "360°"]
+        correct: 2
+      - q: "What is the area of a circle with radius 5?"
+        answers: ["75π", "25π", "10π", "50π"]
+        correct: 1
+      - q: "How many sides does a hexagon have?"
+        answers: ["5", "6", "7", "8"]
+        correct: 1
+      - q: "What is the perimeter of a square with side length 4?"
+        answers: ["8", "12", "16", "20"]
+        correct: 2
+      - q: "What is the volume of a cube with side length 3?"
+        answers: ["9", "18", "27", "36"]
+        correct: 2
+      - q: "In a right triangle, which side is the longest?"
+        answers: ["Adjacent", "Opposite", "Hypotenuse", "Base"]
+        correct: 2
+      - q: "What is the measure of each interior angle in a regular pentagon?"
+        answers: ["100°", "108°", "120°", "135°"]
+        correct: 1
+  
+  science:
+    biology:
+      - q: "What is the powerhouse of the cell?"
+        answers: ["Nucleus", "Mitochondria", "Ribosome", "Chloroplast"]
+        correct: 1
+      - q: "Which blood type is known as the universal donor?"
+        answers: ["A", "B", "AB", "O"]
+        correct: 3
+      - q: "What is the process by which plants make their own food?"
+        answers: ["Respiration", "Photosynthesis", "Digestion", "Fermentation"]
+        correct: 1
+      - q: "How many chambers does a human heart have?"
+        answers: ["2", "3", "4", "5"]
+        correct: 2
+      - q: "What molecule carries genetic information in most organisms?"
+        answers: ["RNA", "DNA", "Protein", "Lipid"]
+        correct: 1
+      - q: "Which organelle is responsible for protein synthesis?"
+        answers: ["Nucleus", "Mitochondria", "Ribosome", "Golgi apparatus"]
+        correct: 2
+      - q: "What is the smallest unit of life?"
+        answers: ["Atom", "Molecule", "Cell", "Tissue"]
+        correct: 2
+  
+  english:
+    grammar:
+      - q: "Which of the following is a proper noun?"
+        answers: ["city", "dog", "London", "happiness"]
+        correct: 2
+      - q: "What is the past tense of 'run'?"
+        answers: ["ran", "running", "runs", "runned"]
+        correct: 0
+      - q: "Which sentence uses correct subject-verb agreement?"
+        answers: ["The dogs runs fast", "The dog run fast", "The dog runs fast", "The dogs running fast"]
+        correct: 2
+      - q: "What type of word is 'quickly'?"
+        answers: ["Noun", "Verb", "Adjective", "Adverb"]
+        correct: 3
+      - q: "Which sentence is in passive voice?"
+        answers: ["John wrote the letter", "The letter was written by John", "John is writing", "John will write"]
+        correct: 1
+      - q: "What punctuation mark is used to join two independent clauses?"
+        answers: ["Comma", "Semicolon", "Period", "Colon"]
+        correct: 1
+      - q: "Which word is a conjunction?"
+        answers: ["Beautiful", "Quickly", "Because", "Mountain"]
+        correct: 2
+  
+  history:
+    us-history:
+      - q: "In what year did the United States declare independence?"
+        answers: ["1775", "1776", "1777", "1778"]
+        correct: 1
+      - q: "Who was the first President of the United States?"
+        answers: ["Thomas Jefferson", "John Adams", "George Washington", "Benjamin Franklin"]
+        correct: 2
+      - q: "Which document begins with 'We the People'?"
+        answers: ["Declaration of Independence", "Constitution", "Bill of Rights", "Articles of Confederation"]
+        correct: 1
+      - q: "What was the name of the ship that brought the Pilgrims to America?"
+        answers: ["Santa Maria", "Mayflower", "Pinta", "Nina"]
+        correct: 1
+      - q: "Which war was fought between the North and South in America?"
+        answers: ["Revolutionary War", "War of 1812", "Civil War", "World War I"]
+        correct: 2
+      - q: "Who wrote the Declaration of Independence?"
+        answers: ["George Washington", "Benjamin Franklin", "John Adams", "Thomas Jefferson"]
+        correct: 3
+      - q: "Which amendment gave women the right to vote?"
+        answers: ["15th", "17th", "19th", "21st"]
+        correct: 2
+  
+  test:
+    sat-math:
+      - q: "If x + 3 = 7, what is the value of x?"
+        answers: ["3", "4", "7", "10"]
+        correct: 1
+      - q: "What is 15% of 200?"
+        answers: ["25", "30", "35", "40"]
+        correct: 1
+      - q: "If a triangle has sides of length 3, 4, and 5, what type of triangle is it?"
+        answers: ["Equilateral", "Isosceles", "Right", "Obtuse"]
+        correct: 2
+      - q: "What is the slope of the line y = 2x + 3?"
+        answers: ["1", "2", "3", "5"]
+        correct: 1
+      - q: "If f(x) = 2x + 1, what is f(3)?"
+        answers: ["5", "6", "7", "8"]
+        correct: 2
+      - q: "What is the value of 2³?"
+        answers: ["6", "8", "9", "12"]
+        correct: 1
+      - q: "If a rectangle has length 8 and width 3, what is its area?"
+        answers: ["11", "22", "24", "26"]
+        correct: 2
