@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   index,
+  uniqueIndex,
   jsonb,
   pgTable,
   timestamp,
@@ -60,6 +61,33 @@ export const quizResponses = pgTable("quiz_responses", {
   questionId: uuid("question_id").notNull(),
   selectedIndex: integer("selected_index"),
   isCorrect: boolean("is_correct").notNull(),
+  // Anti-cheat tracking fields
+  submittedAt: timestamp("submitted_at").defaultNow().notNull(),
+  responseTimeMs: integer("response_time_ms"), // Time taken to answer this question
+  sequenceNumber: integer("sequence_number"), // Order in which this answer was submitted
+}, (table) => ({
+  // Unique constraint to prevent duplicate responses
+  uniqueQuizInstanceQuestion: uniqueIndex("uq_quiz_responses_instance_question")
+    .on(table.quizInstanceId, table.questionId),
+}));
+
+// Quiz Session Tokens (for anti-cheat validation)
+export const quizSessionTokens = pgTable("quiz_session_tokens", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  quizInstanceId: uuid("quiz_instance_id").notNull(),
+  token: varchar("token", { length: 255 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Quiz Behavioral Events (tab switches, focus events, etc.)
+export const quizBehavioralEvents = pgTable("quiz_behavioral_events", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  quizInstanceId: uuid("quiz_instance_id").notNull(),
+  eventType: varchar("event_type", { length: 50 }).notNull(), // tab_blur|tab_focus|window_blur|window_focus|copy|paste|dev_tools_detected
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  metadata: jsonb("metadata"), // Additional event data
 });
 
 // Email Log
@@ -108,6 +136,17 @@ export const insertQuizInstanceSchema = createInsertSchema(quizInstances).omit({
 
 export const insertQuizResponseSchema = createInsertSchema(quizResponses).omit({
   id: true,
+  submittedAt: true,
+});
+
+export const insertQuizSessionTokenSchema = createInsertSchema(quizSessionTokens).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertQuizBehavioralEventSchema = createInsertSchema(quizBehavioralEvents).omit({
+  id: true,
+  timestamp: true,
 });
 
 // Types

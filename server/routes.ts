@@ -132,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const dateFor = new Date(date as string);
-      const { instance, questions } = await quizService.startQuiz(uid as string, subject as string, dateFor);
+      const { instance, questions, sessionToken } = await quizService.startQuiz(uid as string, subject as string, dateFor);
 
       res.json({
         quizInstance: instance,
@@ -146,6 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: user.id.substring(0, 6),
           school: user.school,
         },
+        sessionToken: sessionToken,
       });
     } catch (error) {
       console.error('Quiz start error:', error);
@@ -156,30 +157,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quiz answer submission
   app.post('/api/quiz/answer', async (req, res) => {
     try {
-      const { quizInstanceId, questionId, selectedIndex } = req.body;
+      const { quizInstanceId, questionId, selectedIndex, sessionToken, responseTimeMs } = req.body;
       
-      if (!quizInstanceId || !questionId || selectedIndex === undefined) {
-        return res.status(400).json({ message: 'Missing required fields' });
+      if (!quizInstanceId || !questionId || selectedIndex === undefined || !sessionToken) {
+        return res.status(400).json({ message: 'Missing required fields (including session token)' });
       }
 
-      const result = await quizService.submitAnswer(quizInstanceId, questionId, selectedIndex);
+      const result = await quizService.submitAnswer(
+        quizInstanceId, 
+        questionId, 
+        selectedIndex, 
+        sessionToken, 
+        responseTimeMs
+      );
       res.json(result);
     } catch (error) {
       console.error('Submit answer error:', error);
-      res.status(500).json({ message: 'Failed to submit answer' });
+      const errorMessage = error instanceof Error ? error.message : 'Failed to submit answer';
+      res.status(500).json({ message: errorMessage });
+    }
+  });
+
+  // Track question start for server-side timing
+  app.post('/api/quiz/question-start', async (req, res) => {
+    try {
+      const { quizInstanceId, questionId, sessionToken } = req.body;
+      
+      if (!quizInstanceId || !questionId || !sessionToken) {
+        return res.status(400).json({ message: 'Missing required fields' });
+      }
+
+      // Validate session token
+      const validation = await storage.validateSessionToken(sessionToken);
+      if (!validation.isValid || validation.quizInstanceId !== quizInstanceId) {
+        return res.status(401).json({ message: 'Invalid session token' });
+      }
+
+      await storage.trackQuestionStart(quizInstanceId, questionId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Question start tracking error:', error);
+      res.status(500).json({ message: 'Failed to track question start' });
     }
   });
 
   // Quiz completion
   app.post('/api/quiz/complete', async (req, res) => {
     try {
-      const { quizInstanceId } = req.body;
+      const { quizInstanceId, sessionToken } = req.body;
       
-      if (!quizInstanceId) {
-        return res.status(400).json({ message: 'Quiz instance ID required' });
+      if (!quizInstanceId || !sessionToken) {
+        return res.status(400).json({ message: 'Quiz instance ID and session token required' });
       }
 
+      // Validate session token before completion
+      const validation = await storage.validateSessionToken(sessionToken);
+      if (!validation.isValid || validation.quizInstanceId !== quizInstanceId) {
+        return res.status(401).json({ message: 'Invalid session token' });
+      }
+
+      // Complete the quiz
       const result = await quizService.completeQuiz(quizInstanceId);
+      
+      // Invalidate ALL tokens for this quiz instance after completion
+      await storage.invalidateAllTokensForQuiz(quizInstanceId);
+      
       res.json(result);
     } catch (error) {
       console.error('Complete quiz error:', error);

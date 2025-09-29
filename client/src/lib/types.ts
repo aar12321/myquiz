@@ -37,6 +37,7 @@ export interface QuizStartResponse {
     id: string;
     school: string;
   };
+  sessionToken: string;
 }
 
 export interface DashboardStats {

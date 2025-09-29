@@ -26,6 +26,7 @@ export class QuizService {
   async startQuiz(userId: string, subject: string, dateFor: Date): Promise<{
     instance: QuizInstance;
     questions: QuizQuestion[];
+    sessionToken: string;
   }> {
     const user = await storage.getUserById(userId);
     if (!user) {
@@ -36,7 +37,9 @@ export class QuizService {
     const existingQuiz = await storage.getUserQuizForDay(userId, subject, dateFor);
     if (existingQuiz) {
       const questions = await this.getQuestionsForInstance(existingQuiz.id);
-      return { instance: existingQuiz, questions };
+      // Create new session token for existing quiz
+      const sessionToken = await storage.createSessionToken(existingQuiz.id);
+      return { instance: existingQuiz, questions, sessionToken };
     }
 
     // Get user's topic preference for this subject
@@ -60,13 +63,42 @@ export class QuizService {
       questionIds: questions.map(q => q.id),
     });
 
-    return { instance, questions };
+    // Create session token for anti-cheat validation
+    const sessionToken = await storage.createSessionToken(instance.id);
+
+    // Log quiz start event
+    await storage.logBehavioralEvent(instance.id, 'quiz_started', {
+      userId,
+      subject,
+      topic,
+      questionCount: questions.length,
+    });
+
+    return { instance, questions, sessionToken };
   }
 
-  async submitAnswer(quizInstanceId: string, questionId: string, selectedIndex: number): Promise<{
+  async submitAnswer(
+    quizInstanceId: string, 
+    questionId: string, 
+    selectedIndex: number,
+    sessionToken: string,
+    responseTimeMs?: number
+  ): Promise<{
     isCorrect: boolean;
     correctIndex: number;
   }> {
+    // Mandatory session token validation for anti-cheat
+    if (!sessionToken) {
+      await storage.flagSuspiciousActivity(quizInstanceId, 'Missing session token');
+      throw new Error('Session token is required');
+    }
+    
+    const validation = await storage.validateSessionToken(sessionToken);
+    if (!validation.isValid || validation.quizInstanceId !== quizInstanceId) {
+      await storage.flagSuspiciousActivity(quizInstanceId, 'Invalid session token');
+      throw new Error('Invalid session token');
+    }
+
     // Get the question to check correct answer
     const questions = await this.getQuestionsForInstance(quizInstanceId);
     const question = questions.find(q => q.id === questionId);
@@ -77,12 +109,51 @@ export class QuizService {
 
     const isCorrect = selectedIndex === question.correctIndex;
 
-    // Save response
+    // Get current response count for sequence number
+    const existingResponses = await storage.getQuizResponses(quizInstanceId);
+    const sequenceNumber = existingResponses.length + 1;
+
+    // Calculate server-side response time (ignore client-provided timing)
+    const serverResponseTimeMs = await storage.calculateServerResponseTime(quizInstanceId, questionId);
+    
+    // Anti-cheat checks using server-side timing
+    if (serverResponseTimeMs < 2000) {
+      await storage.flagSuspiciousActivity(quizInstanceId, `Fast response detected: ${serverResponseTimeMs}ms`);
+      // Invalidate session for extremely fast responses (likely automated)
+      if (serverResponseTimeMs < 800) {
+        await storage.invalidateSessionToken(sessionToken);
+        throw new Error('Session invalidated due to suspicious activity');
+      }
+    }
+    
+    if (serverResponseTimeMs > 300000) {
+      await storage.flagSuspiciousActivity(quizInstanceId, `Suspiciously slow response: ${serverResponseTimeMs}ms`);
+    }
+
+    // Check for duplicate submissions
+    const existingResponse = existingResponses.find(r => r.questionId === questionId);
+    if (existingResponse) {
+      await storage.flagSuspiciousActivity(quizInstanceId, `Duplicate answer submission for question ${questionId}`);
+      throw new Error('Answer already submitted for this question');
+    }
+
+    // Save response with anti-cheat data using server-calculated timing
     await storage.saveQuizResponse({
       quizInstanceId,
       questionId,
       selectedIndex,
       isCorrect,
+      responseTimeMs: serverResponseTimeMs, // Use server-calculated timing
+      sequenceNumber,
+    });
+
+    // Log answer submission event with server-calculated timing
+    await storage.logBehavioralEvent(quizInstanceId, 'answer_submitted', {
+      questionId,
+      selectedIndex,
+      isCorrect,
+      responseTimeMs: serverResponseTimeMs, // Use server-calculated timing
+      sequenceNumber,
     });
 
     return {

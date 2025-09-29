@@ -3,6 +3,8 @@ import {
   quizQuestions,
   quizInstances,
   quizResponses,
+  quizSessionTokens,
+  quizBehavioralEvents,
   emailLogs,
   schoolAggregates,
   type User,
@@ -42,8 +44,21 @@ export interface IStorage {
   getUserQuizForDay(userId: string, subject: string, dateFor: Date): Promise<QuizInstance | undefined>;
 
   // Quiz Responses
-  saveQuizResponse(response: InsertQuizResponse): Promise<void>;
+  saveQuizResponse(response: InsertQuizResponse & { responseTimeMs?: number; sequenceNumber?: number }): Promise<void>;
   getQuizResponses(quizInstanceId: string): Promise<QuizResponse[]>;
+
+  // Quiz Session Tokens (Anti-cheat)
+  createSessionToken(quizInstanceId: string): Promise<string>;
+  validateSessionToken(token: string): Promise<{ quizInstanceId: string; isValid: boolean }>;
+  invalidateSessionToken(token: string): Promise<void>;
+  invalidateAllTokensForQuiz(quizInstanceId: string): Promise<void>;
+
+  // Quiz Behavioral Events (Anti-cheat)
+  logBehavioralEvent(quizInstanceId: string, eventType: string, metadata?: any): Promise<void>;
+  getBehavioralEvents(quizInstanceId: string): Promise<any[]>;
+  flagSuspiciousActivity(quizInstanceId: string, reason: string): Promise<void>;
+  trackQuestionStart(quizInstanceId: string, questionId: string): Promise<void>;
+  calculateServerResponseTime(quizInstanceId: string, questionId: string): Promise<number>;
 
   // Email Logs
   logEmail(userId: string, dateFor: Date, status: string, providerId?: string, error?: string): Promise<void>;
@@ -171,7 +186,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async saveQuizResponse(responseData: InsertQuizResponse): Promise<void> {
-    await db.insert(quizResponses).values(responseData);
+    try {
+      await db.insert(quizResponses).values(responseData);
+    } catch (error: any) {
+      // Check if it's a unique constraint violation
+      if (error.code === '23505' || error.message?.includes('unique constraint')) {
+        throw new Error('Answer already submitted for this question');
+      }
+      throw error; // Re-throw other errors
+    }
   }
 
   async getQuizResponses(quizInstanceId: string): Promise<QuizResponse[]> {
@@ -280,6 +303,149 @@ export class DatabaseStorage implements IStorage {
   async getAllUsers(): Promise<User[]> {
     const results = await db.select().from(users);
     return results;
+  }
+
+  // Anti-cheat methods
+  async createSessionToken(quizInstanceId: string): Promise<string> {
+    // First, invalidate any existing active tokens for this quiz instance
+    await this.invalidateAllTokensForQuiz(quizInstanceId);
+    
+    const token = randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now
+    
+    await db.insert(quizSessionTokens).values({
+      quizInstanceId,
+      token,
+      expiresAt,
+    });
+    
+    return token;
+  }
+
+  async validateSessionToken(token: string): Promise<{ quizInstanceId: string; isValid: boolean }> {
+    const [result] = await db
+      .select()
+      .from(quizSessionTokens)
+      .where(eq(quizSessionTokens.token, token));
+    
+    if (!result) {
+      return { quizInstanceId: '', isValid: false };
+    }
+    
+    const isValid = result.isActive && new Date() < result.expiresAt;
+    return { quizInstanceId: result.quizInstanceId, isValid };
+  }
+
+  async invalidateSessionToken(token: string): Promise<void> {
+    await db
+      .update(quizSessionTokens)
+      .set({ isActive: false })
+      .where(eq(quizSessionTokens.token, token));
+  }
+
+  async invalidateAllTokensForQuiz(quizInstanceId: string): Promise<void> {
+    await db
+      .update(quizSessionTokens)
+      .set({ isActive: false })
+      .where(eq(quizSessionTokens.quizInstanceId, quizInstanceId));
+  }
+
+  async logBehavioralEvent(quizInstanceId: string, eventType: string, metadata?: any): Promise<void> {
+    await db.insert(quizBehavioralEvents).values({
+      quizInstanceId,
+      eventType,
+      metadata: metadata ? JSON.stringify(metadata) : null,
+    });
+  }
+
+  async getBehavioralEvents(quizInstanceId: string): Promise<any[]> {
+    const results = await db
+      .select()
+      .from(quizBehavioralEvents)
+      .where(eq(quizBehavioralEvents.quizInstanceId, quizInstanceId))
+      .orderBy(quizBehavioralEvents.timestamp);
+    
+    return results.map(event => ({
+      ...event,
+      metadata: event.metadata ? JSON.parse(event.metadata as string) : null,
+    }));
+  }
+
+  async flagSuspiciousActivity(quizInstanceId: string, reason: string): Promise<void> {
+    await this.logBehavioralEvent(quizInstanceId, 'suspicious_activity', { reason });
+  }
+
+  async trackQuestionStart(quizInstanceId: string, questionId: string): Promise<void> {
+    await this.logBehavioralEvent(quizInstanceId, 'question_started', { 
+      questionId, 
+      serverTimestamp: Date.now() 
+    });
+  }
+
+  async calculateServerResponseTime(quizInstanceId: string, questionId: string): Promise<number> {
+    try {
+      // First, try to find the specific question start event
+      const questionStartEvents = await db
+        .select()
+        .from(quizBehavioralEvents)
+        .where(
+          and(
+            eq(quizBehavioralEvents.quizInstanceId, quizInstanceId),
+            eq(quizBehavioralEvents.eventType, 'question_started')
+          )
+        )
+        .orderBy(desc(quizBehavioralEvents.timestamp));
+
+      // Find the event for this specific question
+      const questionStartEvent = questionStartEvents.find(event => {
+        const metadata = event.metadata ? JSON.parse(event.metadata as string) : null;
+        return metadata && metadata.questionId === questionId;
+      });
+
+      if (questionStartEvent) {
+        const metadata = JSON.parse(questionStartEvent.metadata as string);
+        return Date.now() - metadata.serverTimestamp;
+      }
+
+      // Fallback 1: Use the most recent question start event if available
+      if (questionStartEvents.length > 0) {
+        const latestEvent = questionStartEvents[0];
+        const metadata = JSON.parse(latestEvent.metadata as string);
+        console.log(`[TIMING] Using latest question start event as fallback for question ${questionId}`);
+        return Date.now() - metadata.serverTimestamp;
+      }
+
+      // Fallback 2: Use quiz instance start time
+      const quizInstance = await db
+        .select()
+        .from(quizInstances)
+        .where(eq(quizInstances.id, quizInstanceId))
+        .limit(1);
+
+      if (quizInstance.length > 0) {
+        console.log(`[TIMING] Using quiz start time as fallback for question ${questionId}`);
+        return Date.now() - new Date(quizInstance[0].startedAt).getTime();
+      }
+
+      // Fallback 3: Use previous answer submission time
+      const lastResponse = await db
+        .select()
+        .from(quizResponses)
+        .where(eq(quizResponses.quizInstanceId, quizInstanceId))
+        .orderBy(desc(quizResponses.submittedAt))
+        .limit(1);
+
+      if (lastResponse.length > 0) {
+        console.log(`[TIMING] Using last response time as fallback for question ${questionId}`);
+        return Date.now() - new Date(lastResponse[0].submittedAt).getTime();
+      }
+
+      console.log(`[TIMING] No timing reference found for question ${questionId}, using default 30 seconds`);
+      return 30000; // Default to 30 seconds if no timing reference is available
+    } catch (error) {
+      console.error('Error calculating server response time:', error);
+      return 30000; // Return reasonable default on error
+    }
   }
 }
 

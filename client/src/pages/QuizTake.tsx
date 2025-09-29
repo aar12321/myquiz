@@ -10,12 +10,14 @@ import { apiRequest } from "@/lib/queryClient";
 import QuizTimer from "@/components/QuizTimer";
 import SubjectBadge from "@/components/SubjectBadge";
 import { SUBJECT_ICONS } from "@/lib/constants";
+import { useAntiCheat } from "@/hooks/useAntiCheat";
 import type { QuizQuestion, QuizInstance } from "@/lib/types";
 
 interface QuizData {
   instance: QuizInstance;
   questions: QuizQuestion[];
   user: { id: string; school: string; };
+  sessionToken: string;
 }
 
 export default function QuizTake({ params }: { params: { instanceId: string } }) {
@@ -27,12 +29,28 @@ export default function QuizTake({ params }: { params: { instanceId: string } })
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [timeUp, setTimeUp] = useState(false);
 
+  // Anti-cheat monitoring
+  const antiCheat = useAntiCheat({
+    enableDevToolsDetection: true,
+    enableTabSwitchDetection: true,
+    enableCopyPasteDetection: true,
+    onSuspiciousActivity: (activity) => {
+      toast({
+        title: "Security Warning",
+        description: `Suspicious activity detected: ${activity}. Please ensure academic integrity.`,
+        variant: "destructive",
+      });
+    },
+  });
+
   useEffect(() => {
     const storedQuiz = sessionStorage.getItem('currentQuiz');
     if (storedQuiz) {
       const data: QuizData = JSON.parse(storedQuiz);
       if (data.instance.id === params.instanceId) {
         setQuizData(data);
+        // Start anti-cheat timing for the first question
+        antiCheat.startQuestionTimer();
       } else {
         // Wrong quiz data
         setLocation('/');
@@ -47,12 +65,38 @@ export default function QuizTake({ params }: { params: { instanceId: string } })
     }
   }, [params.instanceId, setLocation, toast]);
 
+  // Start timer when question changes and notify server
+  useEffect(() => {
+    if (quizData && quizData.questions[currentQuestion]) {
+      antiCheat.startQuestionTimer();
+      
+      // Notify server of question start for server-side timing
+      const trackQuestionStart = async () => {
+        try {
+          await apiRequest("POST", "/api/quiz/question-start", {
+            quizInstanceId: params.instanceId,
+            questionId: quizData.questions[currentQuestion].id,
+            sessionToken: quizData.sessionToken,
+          });
+        } catch (error) {
+          console.error('Failed to track question start:', error);
+        }
+      };
+      
+      trackQuestionStart();
+    }
+  }, [currentQuestion, quizData, params.instanceId]);
+
   const submitAnswerMutation = useMutation({
     mutationFn: async (data: { questionId: string; selectedIndex: number }) => {
+      const responseTimeMs = antiCheat.getResponseTime();
+      
       const response = await apiRequest("POST", "/api/quiz/answer", {
         quizInstanceId: params.instanceId,
         questionId: data.questionId,
         selectedIndex: data.selectedIndex,
+        sessionToken: quizData?.sessionToken,
+        responseTimeMs,
       });
       return response.json();
     },
@@ -69,6 +113,7 @@ export default function QuizTake({ params }: { params: { instanceId: string } })
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/quiz/complete", {
         quizInstanceId: params.instanceId,
+        sessionToken: quizData?.sessionToken,
       });
       return response.json();
     },

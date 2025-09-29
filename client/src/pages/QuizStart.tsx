@@ -53,6 +53,7 @@ export default function QuizStart() {
         instance: data.quizInstance,
         questions: data.questions,
         user: data.user,
+        sessionToken: data.sessionToken,
       }));
       setLocation(`/quiz/take/${data.quizInstance.id}`);
     },
