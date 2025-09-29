@@ -1,0 +1,348 @@
+Awesome idea. Here’s a single, copy-paste Replit Prompt you can drop into “Create from Prompt.” It tells Replit exactly what to scaffold, what files to make, how to schedule the daily emails at 6:00 AM ET, and how you’ll set each week’s quizzes without needing an admin portal.
+
+⸻
+
+Replit Prompt
+
+Goal: Build a production-ready web app called DailyQuizzes that:
+	•	Collects student signups (email, school, per-subject topic choices).
+	•	Sends a beautifully formatted email every morning at 6:00 AM America/New_York with 5 quiz links (Math, Science, English, History, SAT/ACT).
+	•	Each quiz link starts a timed quiz and returns immediate results.
+	•	Stores results and powers a public dashboard (by anonymous UserID + school; no names).
+	•	Lets the owner publish next week’s quizzes every Sunday without an admin portal (via a simple folder upload or Google Sheet).
+
+⸻
+
+Tech & Project Setup
+
+Stack
+	•	Backend: Python 3 + Flask
+	•	DB: SQLite (switchable to PostgreSQL/Supabase later via SQLAlchemy)
+	•	Queue/Scheduling: Server endpoint + external cron (e.g., cron-job.org) to trigger at 6:00 AM ET. Also include a local fallback /tasks/run-daily-email?secret=....
+	•	Email: SendGrid (use dynamic templates) or Resend (pick one via .env).
+	•	Frontend: Jinja2 + HTMX (minimal JS), TailwindCSS (via CDN), Chart.js for dashboard.
+	•	Auth: Lightweight email-only flow for quiz start (no password).
+	•	Timezone: America/New_York using pytz/zoneinfo.
+
+Create files/folders
+
+/app
+  __init__.py
+  config.py
+  models.py
+  emailer.py
+  scheduler.py
+  content_loader.py
+  quiz_logic.py
+  routes_public.py
+  routes_tasks.py
+  routes_quiz.py
+  routes_dashboard.py
+  templates/
+    base.html
+    landing.html
+    signup.html
+    confirm.html
+    what.html
+    contact.html
+    quiz_start.html
+    quiz_take.html
+    quiz_result.html
+    dashboard.html
+    emails/
+      daily_digest.html
+  static/
+    style.css
+    logo.svg
+/content
+  weekly/    # owner drops weekly quiz files here (no admin portal needed)
+    README.md
+    sample_week.yaml
+/scripts
+  seed.py
+  test_email_preview.py
+Procfile
+replit.nix
+requirements.txt
+README.md
+.env.example
+
+Environment variables (.env)
+
+FLASK_ENV=production
+SECRET_KEY=generate_a_long_random_string
+APP_BASE_URL=https://<your-repl-address>     # no trailing slash
+TIMEZONE=America/New_York
+# Choose one email provider (implement both, choose via EMAIL_PROVIDER)
+EMAIL_PROVIDER=sendgrid            # or 'resend'
+SENDGRID_API_KEY=...
+RESEND_API_KEY=...
+SENDER_EMAIL=no-reply@dailyquizzes.org
+OWNER_EMAIL=you@yourdomain.com
+CRON_SHARED_SECRET=set_a_long_secret_string
+# Optional: switch DB to Postgres later
+DATABASE_URL=sqlite:///dailyquizzes.db
+
+Dependencies (requirements.txt)
+
+flask==3.0.0
+sqlalchemy==2.0.31
+flask-sqlalchemy==3.1.1
+python-dotenv==1.0.1
+pytz==2024.1
+bleach==6.1.0
+itsdangerous==2.2.0
+requests==2.32.3
+jinja2==3.1.4
+
+Procfile
+
+web: python -m flask --app app run --host=0.0.0.0 --port=8000
+
+
+⸻
+
+Database Schema (SQLAlchemy)
+
+Users
+	•	id (UUID string, public “UserID” shown on dashboard)
+	•	email (unique, indexed)
+	•	school (string)
+	•	topics (JSON: { math: "geometry", science: "biology", english: "grammar", history: "us-history", test: "sat-math" })
+	•	created_at, confirmed_at
+	•	active (bool)
+	•	unsubscribe_token (string)
+
+QuizQuestion
+	•	id, subject (math|science|english|history|test)
+	•	topic (string)
+	•	question_text, answers (JSON array), correct_index (int)
+	•	week_of (date, Monday start), difficulty (optional)
+
+QuizInstance
+	•	id, user_id, subject, topic, date_for (date)
+	•	started_at, completed_at, duration_seconds
+	•	score (int 0–5), total (int, default 5)
+
+QuizResponse
+	•	id, quiz_instance_id, question_id, selected_index, is_correct (bool)
+
+EmailLog
+	•	id, user_id, date_for, status (queued|sent|failed), provider_id, error
+
+SchoolAggregate (materialized daily)
+	•	id, school, date_for, subject, topic, avg_score, attempts
+
+⸻
+
+Pages & Routes
+
+Public pages
+	•	/ → landing.html (CTA: Sign up + small explainer)
+	•	/what-is-this → what.html (explain the daily quiz routine)
+	•	/contact → contact.html (simple form → send email to OWNER_EMAIL)
+	•	/dashboard → dashboard.html (charts: per subject + topic; table of anonymized UserID + School)
+
+Signup & Confirmation
+	•	GET /signup → signup.html (collect email, school, topic per subject)
+	•	POST /signup → save user, send confirmation email with UserID and a “Manage preferences” link.
+	•	GET /confirm?token=... → mark confirmed_at, show confirm.html.
+
+Daily email trigger (cron)
+	•	POST /tasks/run-daily-email?secret=CRON_SHARED_SECRET
+	•	For each confirmed & active user, generate 5 subject links:
+	•	{{APP_BASE_URL}}/quiz/start?uid={UserID}&date={YYYY-MM-DD}&subject=math
+	•	Same for science, english, history, test.
+	•	Send a single email with 5 buttons (HTML).
+	•	Log results in EmailLog.
+
+Quiz flow
+	•	GET /quiz/start:
+	•	Inputs: uid, date, subject
+	•	If uid missing: show quiz_start.html asking for email; look up user and then redirect back with their uid.
+	•	Create QuizInstance with started_at and generate 5 questions for the user:
+	•	From QuizQuestion where subject, topic = user’s selection, and week_of matches the current week (Monday-based).
+	•	GET /quiz/take?instance_id=... → quiz_take.html (JS timer starts immediately).
+	•	POST /quiz/answer (HTMX): submit answers one by one; after 5, compute score.
+	•	GET /quiz/result?instance_id=... → quiz_result.html (show immediate results, explanations optional).
+
+Dashboard
+	•	GET /dashboard → query aggregates for last 30 days and current week; output:
+	•	Line/Bar charts by subject
+	•	Stacked bar by topic per subject
+	•	Table of {UserID (shortened), School, Date, Subject, Topic, Score/5, Duration} (no emails).
+
+Content publishing (no admin portal)
+	•	Owner puts a single weekly YAML file into /content/weekly/ named week-YYYY-MM-DD.yaml (date is the Monday of that week).
+	•	File format:
+
+week_of: 2025-10-06
+quizzes:
+  math:
+    geometry:
+      - q: "What is the sum of interior angles of a triangle?"
+        answers: ["90°","120°","180°","360°"]
+        correct: 2
+      - ...
+  science:
+    biology:
+      - q: "The powerhouse of the cell is?"
+        answers: ["Nucleus","Mitochondria","Ribosome","Chloroplast"]
+        correct: 1
+  english:
+    grammar: [...]
+  history:
+    us-history: [...]
+  test:
+    sat-math: [...]
+
+
+	•	A single endpoint ingests the YAML and populates QuizQuestion:
+	•	POST /tasks/refresh-content?secret=CRON_SHARED_SECRET&week_of=YYYY-MM-DD
+	•	It reads /content/weekly/week-YYYY-MM-DD.yaml, validates, upserts questions.
+
+Unsubscribe & Preferences
+	•	GET /u/unsubscribe?token=... → sets active=false
+	•	GET /u/preferences?token=... → simple page to change per-subject topics (optional)
+
+⸻
+
+Email Design
+
+Use responsive HTML in templates/emails/daily_digest.html:
+	•	Header with logo, brief intro: “Your 5 daily quizzes are ready!”
+	•	5 big buttons (“Start Math”, …) each to /quiz/start?....
+	•	Footer:
+	•	“Why did I get this?” (links to /what-is-this)
+	•	Unsubscribe link (/u/unsubscribe?token=...)
+	•	Manage preferences link.
+
+Beautiful formatting tips
+	•	600px centered container, large, touch-friendly buttons, plenty of spacing.
+	•	Graceful fallback if images off; alt text for logo.
+	•	Test with Gmail & Outlook (use /scripts/test_email_preview.py).
+
+⸻
+
+Implementation Details
+
+app/content_loader.py
+	•	Parse YAML (week_of, nested subjects/topics).
+	•	Validate 5+ questions per subject/topic.
+	•	Upsert into QuizQuestion for that week_of.
+
+app/emailer.py
+	•	Adapter pattern:
+	•	send_via_sendgrid(to, subject, html) and send_via_resend(...).
+	•	send_daily_digest(user, date) builds the HTML with 5 links.
+	•	Returns provider message ID.
+
+app/quiz_logic.py
+	•	get_current_week_monday(dt, tz)
+	•	select_questions(subject, topic, week_of, n=5) sorted/randomized.
+	•	Scoring, basic anti-cheat guard (timer runs client-side; also store server timestamps).
+
+app/scheduler.py
+	•	Validates CRON_SHARED_SECRET.
+	•	run_daily_email(date=today_ET):
+	•	For each user (confirmed & active):
+	•	Build links, send email, log status.
+
+⸻
+
+Sunday Workflow (No Admin Portal)
+	1.	Create a new file: /content/weekly/week-YYYY-MM-DD.yaml for the Monday of the upcoming week.
+	2.	Paste your 5×5 Q&A blocks for each subject/topic.
+	3.	Hit:
+
+POST {APP_BASE_URL}/tasks/refresh-content?secret={CRON_SHARED_SECRET}&week_of=YYYY-MM-DD
+
+
+	4.	The endpoint validates and loads the week’s questions. Done.
+
+(Optional alternative): publish a Google Sheet as CSV and place that URL in .env (e.g., WEEKLY_CONTENT_CSV_URL=). The loader can accept either YAML (preferred) or CSV.
+
+⸻
+
+Daily Email Scheduling at 6:00 AM ET
+
+Use an external cron (e.g., cron-job.org) to call:
+
+POST {APP_BASE_URL}/tasks/run-daily-email?secret={CRON_SHARED_SECRET}
+
+	•	Schedule: 0 6 * * * America/New_York
+	•	The endpoint computes date_for as “today in ET,” sends one email per user with 5 links.
+
+⸻
+
+Security & Privacy
+	•	Never display emails on the dashboard; only show UserID (short form like abc123 from the UUID).
+	•	All task endpoints require CRON_SHARED_SECRET.
+	•	Sanitize all user inputs (bleach) and rate limit quiz starts per user per day (basic in-DB checks).
+	•	Include unsubscribe + preferences links in every email.
+	•	Store minimal PII (email + school only).
+
+⸻
+
+Frontend Notes
+
+templates/base.html
+	•	Tailwind via CDN.
+	•	A sticky top nav: Home / What is this? / Contact / Dashboard.
+	•	Footer with small print and links.
+
+landing.html
+	•	Hero section: “Get 5 short quizzes in your inbox every morning at 6 AM.”
+	•	CTA button to /signup.
+
+signup.html
+	•	Form: email, school (text), and 5 dropdowns (Math/Science/English/History/Test) listing canned topics.
+	•	After submit, show confirm.html telling them to check email for UserID.
+
+quiz_start.html → quiz_take.html
+	•	Minimal UI, big buttons for answers, top timer.
+	•	HTMX for question navigation; score computed at the end.
+	•	quiz_result.html shows total score, per-question correctness.
+
+dashboard.html
+	•	Chart.js bar/line charts:
+	•	Avg score by subject (last 7 days)
+	•	Topic breakdown per subject (stacked)
+	•	Table with recent attempts (UserID short, School, Date, Subject, Topic, Score/5, Duration).
+
+⸻
+
+Seed & Testing
+	•	python /scripts/seed.py to create:
+	•	5 demo users across 3 schools with different topics.
+	•	A sample week-YYYY-MM-DD.yaml and loaded questions.
+	•	python /scripts/test_email_preview.py prints the rendered HTML email for manual inspection.
+
+⸻
+
+Acceptance Criteria (what to implement automatically)
+	1.	All files/folders created exactly as above with boilerplate code stubs and TODOs.
+	2.	Flask app boots and serves /, /signup, /what-is-this, /contact, /dashboard.
+	3.	Posting to /signup stores user + topics, sends confirmation email with UserID.
+	4.	/tasks/refresh-content ingests the YAML into the DB with validation.
+	5.	/tasks/run-daily-email builds and sends the 5-link email to all active, confirmed users.
+	6.	Quiz links start a timed 5-question quiz and produce results immediately.
+	7.	Dashboard renders subject/topic aggregates and recent attempts.
+	8.	Unsubscribe and preferences work.
+	9.	All secrets configurable via .env.example.
+
+⸻
+
+Owner How-To (quick)
+	•	Weekly quizzes: drop week-YYYY-MM-DD.yaml in /content/weekly/ → call refresh endpoint.
+	•	Daily send: set cron to POST /tasks/run-daily-email?secret=... at 6:00 AM ET.
+	•	See results: open /dashboard.
+	•	Stop a user’s emails: use their unsubscribe link in any email.
+
+⸻
+
+End of Prompt
+
+⸻
+
+If you want, I can also generate the starter code for all these files (Flask app, models, templates, and email HTML) so you can run it immediately on Replit.
